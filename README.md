@@ -7,7 +7,7 @@
 
 ```bash
 mkdir -p <ovs-repo>/.star/auto
-cp -R docs/automation/templates/start-auto-ovs/. <ovs-repo>/.star/auto/
+cp -R docs/automation/start-auto-ovs/. <ovs-repo>/.star/auto/
 chmod +x <ovs-repo>/.star/auto/*.sh
 ```
 
