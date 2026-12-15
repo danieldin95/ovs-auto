@@ -77,7 +77,9 @@ if (( is_redhat )); then
     tmp_spec=''
     if [[ ! -f $spec ]]; then
         [[ -f rhel/openvswitch-fedora.spec.in ]] || die 'rhel/openvswitch-fedora.spec.in not found.'
-        tmp_spec=$(mktemp)
+        # yum-builddep/dnf builddep only treats arguments ending in .spec (or
+        # .src.rpm) as spec files; a bare mktemp path is looked up as a package.
+        tmp_spec=$(mktemp --suffix=.spec)
         trap 'if [[ -n ${tmp_spec:-} ]]; then rm -f "$tmp_spec"; fi' EXIT
         sed -e 's/@VERSION@/0.0.1/' rhel/openvswitch-fedora.spec.in > "$tmp_spec"
         spec=$tmp_spec
