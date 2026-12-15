@@ -16,13 +16,12 @@ die() { printf 'ovs prepare: %s\n' "$*" >&2; exit 1; }
 ovs_ver=$(sed -n 's/^m4_define(\[ver\], \[\([^]]*\)\]).*/\1/p' configure.ac | head -n 1)
 [[ $ovs_ver == 3.4.2 ]] || die "OVS version must be 3.4.2, got '${ovs_ver:-unknown}' (OVS 2.16.2 is forbidden here)."
 
+# Detect the package manager directly instead of parsing /etc/os-release.
 is_redhat=0
-if [[ -r /etc/os-release ]]; then
-    # shellcheck disable=SC1091
-    . /etc/os-release
-    case " ${ID:-} ${ID_LIKE:-} " in
-        *rhel*|*fedora*|*centos*|*rocky*|*almalinux*|*ol*) is_redhat=1 ;;
-    esac
+if command -v dnf >/dev/null 2>&1 || command -v yum >/dev/null 2>&1; then
+    is_redhat=1
+elif command -v apt-get >/dev/null 2>&1 || command -v apt >/dev/null 2>&1; then
+    is_redhat=0
 fi
 
 as_root() {
