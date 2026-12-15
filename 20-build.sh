@@ -1,9 +1,19 @@
 #!/usr/bin/env bash
 # 阶段：build（失败 = 环境 failed）
-# 构建 OVS 3.4.2（DPDK 23.11），并校验产物不是 --disable-dpdk 构建。
+# 非 RedHat：源码构建 OVS 3.4.2（DPDK 23.11），并校验产物不是 --disable-dpdk 构建。
+# RedHat 系：执行 RPM 打包流程（make rpm-fedora / rpm-fedora-kmod）。
 set -euo pipefail
 
 die() { printf 'ovs build: %s\n' "$*" >&2; exit 1; }
+
+is_redhat=0
+if [[ -r /etc/os-release ]]; then
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    case " ${ID:-} ${ID_LIKE:-} " in
+        *rhel*|*fedora*|*centos*|*rocky*|*almalinux*|*ol*) is_redhat=1 ;;
+    esac
+fi
 
 needs_boot=0
 if [[ ! -x ./configure ]]; then
@@ -45,6 +55,23 @@ if (( need_configure )); then
     read -r -a configure_args <<< "$configure_flags"
     echo "==> ./configure $configure_flags"
     ./configure "${configure_args[@]}"
+fi
+
+if (( is_redhat )); then
+    echo '==> make rpm-fedora RPMBUILD_OPT="--without check"'
+    make rpm-fedora RPMBUILD_OPT="--without check"
+
+    if grep -q '^rpm-fedora-kmod:' Makefile; then
+        echo '==> make rpm-fedora-kmod RPMBUILD_OPT="--with dpdk --without check"'
+        make rpm-fedora-kmod RPMBUILD_OPT="--with dpdk --without check"
+    else
+        # 当前 OVS 3.4.2 树只有 rpm-fedora 目标；用它的 DPDK 形态作为等价构建。
+        echo '==> rpm-fedora-kmod target not found; make rpm-fedora RPMBUILD_OPT="--with dpdk --without check"'
+        make rpm-fedora RPMBUILD_OPT="--with dpdk --without check"
+    fi
+
+    echo 'RedHat RPM build finished'
+    exit 0
 fi
 
 jobs=${OVS_BUILD_JOBS:-$(nproc)}

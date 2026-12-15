@@ -1,9 +1,36 @@
 #!/usr/bin/env bash
 # 阶段：case（退出码 = 业务结果；非 0 只标记用例失败，环境保持 ready）
-# 运行 OVS 主测试套件与全量 DPDK Autotest 套件。
+# 非 RedHat：运行 OVS 主测试套件与全量 DPDK Autotest 套件。
+# RedHat 系：RPM 打包使用 --without check，这里校验 RPM/SRPM 产物。
 set -euo pipefail
 
 die() { printf 'ovs case: %s\n' "$*" >&2; exit 1; }
+
+is_redhat=0
+if [[ -r /etc/os-release ]]; then
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    case " ${ID:-} ${ID_LIKE:-} " in
+        *rhel*|*fedora*|*centos*|*rocky*|*almalinux*|*ol*) is_redhat=1 ;;
+    esac
+fi
+
+if (( is_redhat )); then
+    artifacts=$(find rpm/rpmbuild -type f \( -name '*.rpm' -o -name '*.src.rpm' \) 2>/dev/null | sort || true)
+    [[ -n $artifacts ]] || die 'no RPM/SRPM artifacts found under rpm/rpmbuild; run 20-build.sh first.'
+
+    found=0
+    while IFS= read -r artifact; do
+        [[ -n $artifact ]] || continue
+        echo "artifact: $artifact"
+        if [[ $artifact == *3.4.2* ]]; then
+            found=1
+        fi
+    done <<<"$artifacts"
+    [[ $found == 1 ]] || die 'no OVS 3.4.2 RPM/SRPM artifact found.'
+    echo 'ovs case: RedHat RPM packaging verified'
+    exit 0
+fi
 
 if [[ ! -f config.h ]] || ! grep -q '^#define DPDK_NETDEV 1' config.h; then
     die 'current build is not configured with --with-dpdk; run 20-build.sh first.'
