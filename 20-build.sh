@@ -8,7 +8,7 @@ die() { printf 'ovs build: %s\n' "$*" >&2; exit 1; }
 
 # Detect the package manager directly instead of parsing /etc/os-release.
 is_redhat=0
-if command -v dnf >/dev/null 2>&1 || command -v yum >/dev/null 2>&1; then
+if command -v yum >/dev/null 2>&1 || command -v dnf >/dev/null 2>&1; then
     is_redhat=1
 elif command -v apt-get >/dev/null 2>&1 || command -v apt >/dev/null 2>&1; then
     is_redhat=0

@@ -22,10 +22,14 @@ ovs_ver=$(sed -n 's/^m4_define(\[ver\], \[\([^]]*\)\]).*/\1/p' configure.ac | he
 
 # Detect the package manager directly instead of parsing /etc/os-release.
 is_redhat=0
-if command -v dnf >/dev/null 2>&1 || command -v yum >/dev/null 2>&1; then
+if command -v yum >/dev/null 2>&1; then
     is_redhat=1
-elif command -v apt-get >/dev/null 2>&1 || command -v apt >/dev/null 2>&1; then
-    is_redhat=0
+    pkg_mgr=yum
+    plugin_pkg=yum-utils
+elif command -v dnf >/dev/null 2>&1; then
+    is_redhat=1
+    pkg_mgr=dnf
+    plugin_pkg=dnf-plugins-core
 fi
 
 as_root() {
@@ -41,16 +45,6 @@ if (( EUID != 0 )); then
 fi
 
 if (( is_redhat )); then
-    if command -v dnf >/dev/null; then
-        pkg_mgr=dnf
-        plugin_pkg=dnf-plugins-core
-    elif command -v yum >/dev/null; then
-        pkg_mgr=yum
-        plugin_pkg=yum-utils
-    else
-        die 'Neither dnf nor yum was found.'
-    fi
-
     # Resolve DPDK first. The OVS spec only sets a lower version bound.
     dpdk_install_rpms
     echo "==> $pkg_mgr install -y automake autoconf libtool rpm-build make $plugin_pkg"

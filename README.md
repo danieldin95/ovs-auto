@@ -35,7 +35,7 @@ cp -R ./*.sh lib "$OVS_REPO/.star/auto/"
 两种构建流程共用 [`lib/dpdk.sh`](lib/dpdk.sh)。建议单 NUMA 节点的测试 VM
 使用 4 个或更多 vCPU、至少 4 GiB 内存，使用 8 GiB 内存可保留套件原有的缓冲池配置。
 
-1. `10-prepare.sh` 在 RedHat 系 VM 上从已启用的 dnf/yum 仓库安装缺少的
+1. `10-prepare.sh` 在 RedHat 系 VM 上从已启用的软件仓库安装缺少的
    `dpdk` 和 `dpdk-devel` 23.11 RPM。已有其中一个包时按其版本和 release
    补齐另一个，两者已匹配时直接复用。按需补齐 `dpdk-testpmd`、`ip`、
    `ping`、`ethtool`、`nc`、`netstat`、`tcpdump`、`curl` 等工具。
@@ -80,14 +80,14 @@ bash "$auto/30-case.sh" --dpdk-only
 
 ## RedHat 系构建流程
 
-按本次整理的构建脚本归类：
+默认使用 `yum` 和 `yum-utils`，找不到 `yum` 时使用 `dnf` 和 `dnf-plugins-core`。
 
-- **prepare**：`dnf`/`yum` 安装 `automake autoconf libtool rpm-build make` 及
-  `yum-builddep` 所需插件；安装 `python3-sphinx groff libpcap-devel`（自动识别
+- **prepare**：安装 `automake autoconf libtool rpm-build make` 及构建依赖插件。
+  安装 `python3-sphinx groff libpcap-devel`（自动识别
   `powertools` / `crb` 仓库）；按需执行 `./boot.sh`、`./configure`，用
   `make rpm-fedora` 生成 `rpm/rpmbuild/SRPMS/*.src.rpm`（首次可能因缺少
   BuildRequires 在生成 SRPM 后停止），执行 `rpm -ivh` 安装该 SRPM，再对
-  `~/rpmbuild/SPECS/openvswitch-fedora.spec` 运行 `yum-builddep -y`。
+  `~/rpmbuild/SPECS/openvswitch-fedora.spec` 运行 `yum-builddep -y`，缺少该命令时使用 `dnf builddep -y`。
 - **build**：先按需执行 `./boot.sh` 和 `./configure`，然后执行
   `make rpm-fedora RPMBUILD_OPT="--without check"`，再执行
   `make rpm-fedora-kmod RPMBUILD_OPT="--with dpdk --without check"`。
@@ -111,7 +111,7 @@ bash "$auto/30-case.sh" --dpdk-only
 - Linux x86_64，root 或可免交互 sudo；
 - OVS 源码 `configure.ac` 中 `m4_define([ver], [3.4.2])`；
 - `pkg-config --modversion libdpdk` 为 `23.11.x`；
-- RedHat 流程：`dnf` 或 `yum`、`rpmbuild`、可用的软件源；
+- RedHat 流程：`yum` 或 `dnf`、`rpmbuild`、可用的软件源；
 - VM 内核支持 HugeTLB、TUN、vhost-net 和网络命名空间。
 
 ## 可覆盖的环境变量
