@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# OVS 3.4.2 hardcodes the preallocation after DPDK_EAL_OPTIONS. Limit
+# that EAL argument and testpmd's mbuf count, preserving the NUMA layout.
+set -euo pipefail
+args=()
+while (( $# )); do
+    [[ $1 != -- ]] || break
+    if [[ $1 =~ ^--socket-mem=512(,512)*$ ]]; then
+        args+=("${1//512/192}")
+    else
+        args+=("$1")
+    fi
+    shift
+done
+if (( $# )) && [[ " $* " != *" --total-num-mbufs"* ]]; then
+    set -- "$@" --total-num-mbufs=32768
+fi
+exec "$OVS_TESTPMD_BIN" "${args[@]}" "$@"

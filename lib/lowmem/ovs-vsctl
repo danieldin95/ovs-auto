@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Size the buffer pool when initializing an isolated AT database.
+set -euo pipefail
+if [[ -n ${OVS_RUNDIR:-} && ${1:-} == --no-wait && ${2:-} == init ]]; then
+    set -- "$@" -- set Open_vSwitch . other_config:n-mempool-mbufs=65536
+fi
+exec "$OVS_TEST_VSCTL" "$@"
