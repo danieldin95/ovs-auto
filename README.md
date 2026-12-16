@@ -23,7 +23,7 @@ chmod +x <ovs-repo>/.star/auto/*.sh
 | --- | --- |
 | [`10-prepare.sh`](10-prepare.sh) | 公共版本门禁（OVS 3.4.2、拒绝 2.16.2、DPDK 23.11）；RedHat 下安装 RPM 构建依赖并执行 `yum-builddep`，其他环境检查源码构建/UT 前置条件 |
 | [`20-build.sh`](20-build.sh) | RedHat 下执行 `make rpm-fedora` / `make rpm-fedora-kmod`；其他环境执行 `./boot.sh`、`./configure --with-dpdk=shared`、`make -j$(nproc)` 并校验产物版本 |
-| [`30-case.sh`](30-case.sh) | RedHat 下校验 3.4.2 的 RPM/SRPM 产物；其他环境运行 `make check` 与全量 `make check-dpdk` |
+| [`30-case.sh`](30-case.sh) | RedHat 下校验 3.4.2 的 RPM/SRPM 产物；两种环境都优先执行仓库的 `make case` 目标，没有该目标时运行 `make check` 与全量 `make check-dpdk` |
 | [`90-post.sh`](90-post.sh) | 打印测试日志尾部、测试产物目录以及 RPM/SRPM 列表，不改变主结果 |
 
 阶段退出码语义与通用模板一致：`prepare`/`build` 非 0 → 环境 failed；
@@ -44,8 +44,9 @@ chmod +x <ovs-repo>/.star/auto/*.sh
   `make rpm-fedora-kmod RPMBUILD_OPT="--with dpdk --without check"`。
   当前 OVS 3.4.2 树没有 `rpm-fedora-kmod` 目标时，退化为
   `make rpm-fedora RPMBUILD_OPT="--with dpdk --without check"`。
-- **case**：RPM 构建使用 `--without check`，因此这里校验
-  `rpm/rpmbuild` 下存在 OVS 3.4.2 的 RPM/SRPM 产物，不再运行源码 UT/AT。
+- **case**：RPM 构建使用 `--without check`，因此先校验 `rpm/rpmbuild` 下存在
+  OVS 3.4.2 的 RPM/SRPM 产物；随后若仓库的 Makefile 提供 `case` 目标则执行
+  `make case`，否则回退到源码测试 `make check` 与 `make check-dpdk`。
 - **post**：列出 `rpm/rpmbuild` 下的 RPM/SRPM。
 
 ## 源码构建流程（非 RedHat）
@@ -54,7 +55,7 @@ chmod +x <ovs-repo>/.star/auto/*.sh
   `/dev/net/tun` 和免密 sudo；
 - `20-build.sh` 执行 `make -j$(nproc)`，并用 `./vswitchd/ovs-vswitchd --version`
   确认产物是 OVS 3.4.2 + DPDK 23.11；
-- `30-case.sh` 运行 `make check` 与全量 `make check-dpdk`。
+- `30-case.sh` 优先运行仓库的 `make case` 目标；没有时运行 `make check` 与全量 `make check-dpdk`。
 
 ## 前置条件
 
