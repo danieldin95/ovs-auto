@@ -35,8 +35,10 @@ chmod +x <ovs-repo>/.star/auto/*.sh
 
 - **prepare**：`dnf`/`yum` 安装 `automake autoconf libtool rpm-build make` 及
   `yum-builddep` 所需插件；安装 `python3-sphinx groff libpcap-devel`（自动识别
-  `powertools` / `crb` 仓库）；执行 `yum-builddep ./rhel/openvswitch-fedora.spec`
-  （新克隆的树没有 `.spec` 时从 `.spec.in` 生成临时 spec）。
+  `powertools` / `crb` 仓库）；按需执行 `./boot.sh`、`./configure`，用
+  `make rpm-fedora` 生成 `rpm/rpmbuild/SRPMS/*.src.rpm`（首次可能因缺少
+  BuildRequires 在生成 SRPM 后停止），执行 `rpm -ivh` 安装该 SRPM，再对
+  `~/rpmbuild/SPECS/openvswitch-fedora.spec` 运行 `yum-builddep -y`。
 - **build**：先按需执行 `./boot.sh` 和 `./configure`，然后执行
   `make rpm-fedora RPMBUILD_OPT="--without check"`，再执行
   `make rpm-fedora-kmod RPMBUILD_OPT="--with dpdk --without check"`。
