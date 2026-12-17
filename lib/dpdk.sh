@@ -1,24 +1,21 @@
 # Bash helpers for OVS 3.4.2 check-dpdk. The stage supplies die and as_root.
 
 dpdk_install_rpms() {
-    # Use only enabled guest repositories. Match an already installed build
-    # exactly, as RPM releases of the same DPDK version can differ in patches.
-    local pkg installed version='23.11*'
+    # The installed release may no longer be in the enabled repositories.
+    # Let yum/dnf resolve dependencies by package name.
+    local pkg installed
     local -a missing=()
     for pkg in dpdk dpdk-devel; do
         if installed=$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$pkg"); then
             [[ $installed =~ ^23\.11[.-] ]] ||
                 die "Expected $pkg 23.11, found $installed."
-            [[ $version == '23.11*' || $version == "$installed" ]] ||
-                die "Mismatched dpdk and dpdk-devel RPMs: $version and $installed."
-            version=$installed
         else
             missing+=("$pkg")
         fi
     done
     if (( ${#missing[@]} )); then
-        echo "==> Installing ${missing[*]} ($version) from enabled $pkg_mgr repositories"
-        as_root "$pkg_mgr" install -y "${missing[@]/%/-$version}"
+        echo "==> Installing ${missing[*]} from enabled $pkg_mgr repositories"
+        as_root "$pkg_mgr" install -y "${missing[@]}"
     fi
     rpm -q dpdk dpdk-devel
 }

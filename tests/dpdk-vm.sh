@@ -9,9 +9,9 @@ cd "$tmp"
 unset OVS_DPDK_HUGEPAGE_MB DPDK_EAL_OPTIONS DPDK_PCI_ADDR
 die() { echo "$*" >&2; exit 1; }
 
-# Resolve missing RPMs through the VM's repos. Reuse an installed pair.
+# Request missing packages by name even if the installed build left the repo.
 (
-    pkg_mgr=dnf
+    pkg_mgr=yum
     rpm() {
         [[ $2 == --qf ]] || return 0
         case $4 in
@@ -23,17 +23,18 @@ die() { echo "$*" >&2; exit 1; }
     as_root() { printf '%s\n' "$*" >> installs; }
     runtime= devel=
     dpdk_install_rpms
-    grep -Fxq 'dnf install -y dpdk-23.11* dpdk-devel-23.11*' installs
-    runtime=23.11-3.es9
+    grep -Fxq 'yum install -y dpdk dpdk-devel' installs
+    runtime=23.11-3.20251124.es9_1
     dpdk_install_rpms
-    grep -Fxq 'dnf install -y dpdk-devel-23.11-3.es9' installs
-    devel=$runtime
+    grep -Fxq 'yum install -y dpdk-devel' installs
+    devel=23.11-4.es9
     dpdk_install_rpms
-    if (devel=23.11-4.es9 dpdk_install_rpms) 2>/dev/null; then die 'mixed RPM releases'; fi
+    runtime= pkg_mgr=dnf dpdk_install_rpms
+    grep -Fxq 'dnf install -y dpdk' installs
     if (runtime=24.11-1 dpdk_install_rpms) 2>/dev/null; then die 'wrong DPDK version'; fi
-    [[ $(wc -l < installs) -eq 2 ]]
+    [[ $(wc -l < installs) -eq 3 ]]
 )
-echo 'PASS: repo RPM installation, reuse and version validation'
+echo 'PASS: unversioned RPM installation, reuse and DPDK series validation'
 
 # Simulate kernel state, including an existing partly-used hugepage pool.
 mkdir -p proc

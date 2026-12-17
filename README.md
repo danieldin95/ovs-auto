@@ -35,9 +35,10 @@ cp -R ./*.sh lib "$OVS_REPO/.star/auto/"
 两种构建流程共用 [`lib/dpdk.sh`](lib/dpdk.sh)。建议单 NUMA 节点的测试 VM
 使用 4 个或更多 vCPU、至少 4 GiB 内存，使用 8 GiB 内存可保留套件原有的缓冲池配置。
 
-1. `10-prepare.sh` 在 RedHat 系 VM 上从已启用的软件仓库安装缺少的
-   `dpdk` 和 `dpdk-devel` 23.11 RPM。已有其中一个包时按其版本和 release
-   补齐另一个，两者已匹配时直接复用。按需补齐 `dpdk-testpmd`、`ip`、
+1. `10-prepare.sh` 在 RedHat 系 VM 上按包名安装缺少的 `dpdk` 和 `dpdk-devel`。
+   已有 `dpdk` 时只请求安装 `dpdk-devel`，由 `yum` 或 `dnf` 解析依赖。
+   脚本检查 DPDK 23.11 系列，不限定 RPM 的发行号（release）。
+   按需补齐 `dpdk-testpmd`、`ip`、
    `ping`、`ethtool`、`nc`、`netstat`、`tcpdump`、`curl` 等工具。
    缺少设备时加载 `tun` 和 `vhost_net`，检查 `/dev/net/tun` 和 `/dev/vhost-net`。
 2. 复用匹配默认大页大小的可写 hugetlbfs，缺少时挂载到 `/dev/hugepages`。
